@@ -43,6 +43,10 @@ You need [Hyprland](https://hyprland.org) and [Bun](https://bun.sh).
 5. The browser warns about the certificate the first time. Tap **Advanced → Proceed**.
 6. Optional: in the remote, open **settings → install as an app**. It walks you through trusting the certificate so the warning goes away.
 
+### Install on iPhone or iPad
+
+A home-screen web app on iOS starts with its own empty storage and opens the manifest's `start_url`, so it cannot read the pairing token stored in Safari. After you pair in Safari, the page points its manifest link at the server with that phone's token. Over HTTPS, the server answers with a manifest whose `start_url` carries a single-use launch code valid for 10 minutes. When the home-screen app first opens, it redeems that code for an independent device token. The code cannot be reused, and pairing Safari again does not revoke the installed app. Over plain HTTP the manifest is served without a token, so the handoff requires HTTPS.
+
 Skipping step 2? Run `bun run install-service` instead (or `bun start` to run it in the foreground). Everything except typing, clicks and scrolling still works.
 
 ![Pairing: a phone remote tile with a QR code in a Quickshell control center, next to the phone's desk tab](docs/pairing.webp)
@@ -130,6 +134,7 @@ Log out and back in afterwards. Some monitors have DDC/CI turned off in their ow
 
 - `src/server.ts` serves the page, a WebSocket and a few HTTP routes over HTTPS, on the LAN address only. Every route except the page and certificate needs a phone's token.
 - `src/devices.ts` stores paired phones as token hashes in `~/.config/hypr-remote/devices.json`.
+- `src/launch.ts` issues short-lived single-use launch codes for the iOS home-screen handoff. `/redeem` exchanges a code for an independent device token; the plain manifest and the tokenised manifest are served with `no-store`.
 - `src/actions.ts` lists everything the phone can do, validated with zod. Commands run with a fixed argv and no shell.
 - `src/state.ts` reads the desktop: live from Hyprland's event socket, `pactl subscribe` and `playerctl --follow`; the rest is polled only while a phone is connected.
 - `public/` is the phone page: plain HTML and JS, no build step. Font: Geist (SIL OFL).
